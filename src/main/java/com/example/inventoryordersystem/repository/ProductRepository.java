@@ -17,6 +17,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     // 商品コードによる検索
     Optional<Product> findByProductCode(String productCode);
 
-    @Query("SELECT p FROM Product p WHERE p.currentStock < p.safetyStock ORDER BY p.id ASC")
+    @Query("SELECT p FROM Product p WHERE (p.currentStock - p.allocatedStock) < p.safetyStock ORDER BY p.id ASC")
     List<Product> findLowStockProducts();
 }

@@ -7,6 +7,7 @@ public record InventoryStatusResponse(
         String productCode,
         String productName,
         Integer currentStock,
+        Integer allocatedStock,
         Integer availableStock,
         Integer safetyStock,
         boolean belowSafetyStock,
@@ -14,15 +15,18 @@ public record InventoryStatusResponse(
 ) {
     public static InventoryStatusResponse fromEntity(Product product) {
         int current = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
+        int allocated = product.getAllocatedStock() != null ? product.getAllocatedStock() : 0;
+        int available = current - allocated;
         int safety = product.getSafetyStock() != null ? product.getSafetyStock() : 0;
         return new InventoryStatusResponse(
                 product.getId(),
                 product.getProductCode(),
                 product.getName(),
                 current,
-                current,
+                allocated,
+                available,
                 safety,
-                current < safety,
+                available < safety,
                 product.getVersion()
         );
     }
