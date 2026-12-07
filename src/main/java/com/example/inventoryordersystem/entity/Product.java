@@ -37,6 +37,11 @@ public class Product {
     private Integer currentStock = 0;
 
     @Setter
+    @Column(name = "allocated_stock", nullable = false)
+    @Builder.Default
+    private Integer allocatedStock = 0;
+
+    @Setter
     @Column(name = "safety_stock", nullable = false)
     @Builder.Default
     private Integer safetyStock = 0;

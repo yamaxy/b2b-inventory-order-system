@@ -4,19 +4,21 @@ import java.util.EnumSet;
 import java.util.Set;
 
 public enum OrderStatus {
-    PENDING,
+    DRAFT,
+    ORDERED,
     PREPARING,
-    COMPLETED,
-    CANCELLED;
+    SHIPPED,
+    CANCELED;
 
     /**
      * 現在のステータスから遷移可能なステータス一覧を返却します。
      */
     public Set<OrderStatus> allowedTransitions() {
         return switch (this) {
-            case PENDING -> EnumSet.of(PREPARING, CANCELLED);
-            case PREPARING -> EnumSet.of(COMPLETED, CANCELLED);
-            case COMPLETED, CANCELLED -> EnumSet.noneOf(OrderStatus.class);
+            case DRAFT -> EnumSet.of(ORDERED, CANCELED);
+            case ORDERED -> EnumSet.of(PREPARING, CANCELED);
+            case PREPARING -> EnumSet.of(SHIPPED, CANCELED);
+            case SHIPPED, CANCELED -> EnumSet.noneOf(OrderStatus.class);
         };
     }
 
