@@ -35,7 +35,7 @@ public class Order {
     @Column(name = "status", nullable = false)
     @Setter
     @Builder.Default
-    private OrderStatus status = OrderStatus.PENDING;
+    private OrderStatus status = OrderStatus.ORDERED;
 
     @Column(name = "total_amount", nullable = false)
     private BigDecimal totalAmount;
@@ -62,7 +62,7 @@ public class Order {
             this.orderedAt = now;
         }
         if (this.status == null) {
-            this.status = OrderStatus.PENDING;
+            this.status = OrderStatus.ORDERED;
         }
     }
 
