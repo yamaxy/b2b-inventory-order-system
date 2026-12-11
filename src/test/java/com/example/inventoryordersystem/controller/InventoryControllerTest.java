@@ -64,11 +64,13 @@ class InventoryControllerTest {
 
         String suffix = UUID.randomUUID().toString().substring(0, 8);
 
+        // 実在庫 12・引き当て在庫 10 -> 引き当て可能数 2（安全在庫 10 未満でアラート対象、不足数 8）
         alertProduct = productRepository.save(Product.builder()
                 .productCode("INV-ALERT-" + suffix)
                 .name("安全在庫割れテスト商品")
                 .price(new BigDecimal("1500.00"))
-                .currentStock(2)
+                .currentStock(12)
+                .allocatedStock(10)
                 .safetyStock(10)
                 .version(0)
                 .build());
@@ -83,7 +85,7 @@ class InventoryControllerTest {
     }
 
     @Test
-    @DisplayName("リアルタイム在庫一覧取得：認証済みユーザーで 200 OK が返ること")
+    @DisplayName("リアルタイム在庫一覧取得：currentStock・allocatedStock・availableStock が返却されること")
     @WithMockUser(username = "staff-inv-test@example.com", roles = "STAFF")
     void getInventoryList_Success() throws Exception {
         mockMvc.perform(get("/api/v1/inventory")
@@ -91,16 +93,24 @@ class InventoryControllerTest {
                         .param("size", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray())
-                .andExpect(jsonPath("$.content[*].productCode", hasItem(alertProduct.getProductCode())));
+                .andExpect(jsonPath("$.content[*].productCode", hasItem(alertProduct.getProductCode())))
+                .andExpect(jsonPath("$.content[?(@.productCode == '" + alertProduct.getProductCode() + "')].currentStock")
+                        .value(hasItem(12)))
+                .andExpect(jsonPath("$.content[?(@.productCode == '" + alertProduct.getProductCode() + "')].allocatedStock")
+                        .value(hasItem(10)))
+                .andExpect(jsonPath("$.content[?(@.productCode == '" + alertProduct.getProductCode() + "')].availableStock")
+                        .value(hasItem(2)));
     }
 
     @Test
-    @DisplayName("安全在庫アラート取得：安全在庫を下回る商品が返却されること")
+    @DisplayName("安全在庫アラート取得：引き当て可能数（currentStock - allocatedStock）基準でアラートと不足数が返却されること")
     @WithMockUser(username = "staff-inv-test@example.com", roles = "STAFF")
     void getInventoryAlerts_Success() throws Exception {
         mockMvc.perform(get("/api/v1/inventory/alerts"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].productCode", hasItem(alertProduct.getProductCode())))
+                .andExpect(jsonPath("$[?(@.productCode == '" + alertProduct.getProductCode() + "')].availableStock")
+                        .value(hasItem(2)))
                 .andExpect(jsonPath("$[?(@.productCode == '" + alertProduct.getProductCode() + "')].shortageQuantity")
                         .value(hasItem(8)));
     }
@@ -125,7 +135,7 @@ class InventoryControllerTest {
                 .andExpect(jsonPath("$.userId").value(staffUser.getId()))
                 .andExpect(jsonPath("$.changeType").value("INBOUND"))
                 .andExpect(jsonPath("$.quantityChange").value(15))
-                .andExpect(jsonPath("$.currentStockAfter").value(17))
+                .andExpect(jsonPath("$.currentStockAfter").value(27))
                 .andExpect(jsonPath("$.reason").value("緊急入荷"));
 
         assertThat(stockHistoryRepository.count()).isGreaterThan(0);
